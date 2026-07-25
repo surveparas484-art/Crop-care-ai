@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>CropCare AI — Intelligent Crop Disease Detection & Farmer Assistant</title>
+<meta name="description" content="CropCare AI helps farmers detect crop diseases instantly and get smart, actionable farming guidance.">
+
+<!-- Bootstrap CDN -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Font Awesome CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<!-- Google Fonts: Space Grotesk (display) + Inter (body) + JetBrains Mono (data/utility) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   CROPCARE AI — DESIGN TOKENS
+   Palette: soil-to-canopy gradient system
+   #0B2E1F  deep canopy   (bg base, dark)
+   #123D28  moss shadow   (panels)
+   #2FA96A  living green  (primary accent)
+   #A9E34B  sprout lime   (secondary accent / highlights)
+   #F6F3EA  husk cream    (light bg / text on dark)
+   #E08A3E  harvest amber (alerts / warnings)
+   Type: Space Grotesk (display) + Inter (body) + JetBrains Mono (data readouts)
+   Signature element: the "Field Scan" ring — a circular growth-ring
+   scanner used on the AI detection page, echoed subtly as a loading
+   motif across the app (splash, buttons, empty states).
+   ============================================================ */
+:root{
+  --canopy:#0B2E1F;
+  --moss:#123D28;
+  --moss-2:#16472F;
+  --green:#2FA96A;
+  --green-light:#4FC98A;
+  --lime:#A9E34B;
+  --cream:#F6F3EA;
+  --cream-dim:#D9D4C4;
+  --amber:#E08A3E;
+  --red:#E06A5A;
+  --glass:rgba(246,243,234,0.06);
+  --glass-brd:rgba(246,243,234,0.12);
+  --shadow-soft:0 20px 50px -20px rgba(0,0,0,0.5);
+  --radius-lg:26px;
+  --radius-md:18px;
+  --radius-sm:12px;
+  --ff-display:'Space Grotesk', sans-serif;
+  --ff-body:'Inter', sans-serif;
+  --ff-mono:'JetBrains Mono', monospace;
+}
+[data-theme="light"]{
+  --canopy:#F6F3EA;
+  --moss:#FFFFFF;
+  --moss-2:#EFEBDD;
+  --cream:#123D28;
+  --cream-dim:#3B5245;
+  --glass:rgba(18,61,40,0.05);
+  --glass-brd:rgba(18,61,40,0.12);
+  --shadow-soft:0 20px 50px -25px rgba(18,61,40,0.35);
+}
+
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  font-family:var(--ff-body);
+  background:
+    radial-gradient(1200px 600px at 100% -10%, rgba(47,169,106,0.18), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(169,227,75,0.10), transparent 55%),
+    var(--canopy);
+  color:var(--cream);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background .4s ease, color .4s ease;
+}
+h1,h2,h3,h4,.display{font-family:var(--ff-display); letter-spacing:-0.01em;}
+.mono{font-family:var(--ff-mono); letter-spacing:0.02em;}
+a{color:inherit; text-decoration:none;}
+button{font-family:inherit;}
+::selection{background:var(--lime); color:var(--canopy);}
+
+/* Reduced motion respect */
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important;}
+}
+
+/* ===== App shell ===== */
+.app{
+  max-width:520px;
+  margin:0 auto;
+  min-height:100vh;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+}
+.page{ display:none; padding:20px 18px 100px; animation:fadeUp .45s ease; }
+.page.active{ display:block; }
+@keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+/* ===== Glass card ===== */
+.glass{
+  background:var(--glass);
+  border:1px solid var(--glass-brd);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-radius:var(--radius-lg);
+}
+.card-soft{
+  background:var(--moss);
+  border:1px solid var(--glass-brd);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-soft);
+}
+
+/* ===== Buttons ===== */
+.btn-leaf{
+  background:linear-gradient(135deg, var(--green) 0%, var(--lime) 130%);
+  color:#0B2E1F;
+  font-weight:700;
+  border:none;
+  border-radius:999px;
+  padding:14px 22px;
+  box-shadow:0 12px 28px -10px rgba(47,169,106,0.55);
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.btn-leaf:hover, .btn-leaf:focus-visible{ transform:translateY(-2px); box-shadow:0 16px 34px -8px rgba(47,169,106,0.7); color:#0B2E1F; outline:2px solid var(--lime); outline-offset:2px;}
+.btn-ghost{
+  background:transparent;
+  border:1px solid var(--glass-brd);
+  color:var(--cream);
+  border-radius:999px;
+  padding:12px 20px;
+  font-weight:600;
+}
+.btn-ghost:hover, .btn-ghost:focus-visible{ background:var(--glass); outline:2px solid var(--green); outline-offset:2px;}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+  outline:2px solid var(--lime); outline-offset:2px;
+}
+
+/* ===== Splash ===== */
+#splash{
+  position:fixed; inset:0; z-index:999;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:
+    radial-gradient(900px 500px at 50% -10%, rgba(47,169,106,0.35), transparent 60%),
+    var(--canopy);
+  text-align:center;
+}
+.ring-scan{
+  width:120px; height:120px; border-radius:50%;
+  border:3px solid var(--glass-brd);
+  position:relative;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:26px;
+}
+.ring-scan::before{
+  content:''; position:absolute; inset:-3px; border-radius:50%;
+  border:3px solid transparent; border-top-color:var(--lime); border-right-color:var(--green);
+  animation:spin 1.4s linear infinite;
+}
+.ring-scan i{ font-size:42px; color:var(--lime); animation:pulse 1.8s ease-in-out infinite; }
+@keyframes spin{ to{ transform:rotate(360deg);} }
+@keyframes pulse{ 0%,100%{ transform:scale(1); opacity:1;} 50%{ transform:scale(1.08); opacity:.75;} }
+#splash h1{ font-size:2rem; font-weight:800; margin:0 0 6px; color:var(--cream); }
+#splash p{ color:var(--cream-dim); font-size:.95rem; letter-spacing:.04em; text-transform:uppercase; }
+.splash-bar{ width:180px; height:4px; border-radius:99px; background:var(--glass-brd); margin-top:22px; overflow:hidden; }
+.splash-bar::after{ content:''; display:block; height:100%; width:40%; background:linear-gradient(90deg,var(--green),var(--lime)); border-radius:99px; animation:load 1.6s ease-in-out infinite; }
+@keyframes load{ 0%{ transform:translateX(-100%);} 100%{ transform:translateX(350%);} }
+
+/* ===== Login ===== */
+.login-hero{
+  height:190px; border-radius:var(--radius-lg);
+  background:linear-gradient(135deg, var(--moss-2), var(--moss));
+  position:relative; overflow:hidden; margin-bottom:22px;
+  display:flex; align-items:center; justify-content:center;
+}
+.login-hero::before{
+  content:''; position:absolute; inset:0;
+  background: repeating-linear-gradient(120deg, rgba(169,227,75,0.08) 0 2px, transparent 2px 26px);
+}
+.login-hero i{ font-size:64px; color:var(--lime); filter:drop-shadow(0 10px 20px rgba(169,227,75,.35)); }
+.form-control, .form-select{
+  background:var(--glass); border:1px solid var(--glass-brd); color:var(--cream);
+  border-radius:var(--radius-sm); padding:12px 14px;
+}
+.form-control:focus, .form-select:focus{
+  background:var(--glass); color:var(--cream); border-color:var(--green);
+  box-shadow:0 0 0 3px rgba(47,169,106,0.25);
+}
+.form-control::placeholder{ color:var(--cream-dim); }
+.form-label{ font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--cream-dim); font-weight:600; }
+
+/* ===== Top bar ===== */
+.topbar{
+  position:sticky; top:0; z-index:20;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 18px 12px; backdrop-filter:blur(14px);
+  background:linear-gradient(180deg, var(--canopy) 60%, transparent);
+}
+.topbar .brand{ display:flex; align-items:center; gap:10px; }
+.topbar .brand i{ color:var(--lime); font-size:1.3rem; }
+.topbar .brand span{ font-family:var(--ff-display); font-weight:700; font-size:1.05rem; }
+.icon-btn{
+  width:40px; height:40px; border-radius:50%;
+  background:var(--glass); border:1px solid var(--glass-brd);
+  display:flex; align-items:center; justify-content:center; color:var(--cream);
+}
+
+/* ===== Dashboard grid ===== */
+.eyebrow{ font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--green-light); font-weight:700; margin-bottom:6px; }
+.greeting{ font-size:1.5rem; font-weight:700; margin-bottom:2px; }
+.subgreet{ color:var(--cream-dim); font-size:.9rem; margin-bottom:20px; }
+
+.dash-grid{
+  display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px;
+}
+.dash-card{
+  padding:18px 16px; cursor:pointer; position:relative; overflow:hidden;
+  min-height:128px; display:flex; flex-direction:column; justify-content:space-between;
+  transition:transform .18s ease, border-color .18s ease;
+}
+.dash-card:hover{ transform:translateY(-3px); border-color:var(--green); }
+.dash-card .ic{
+  width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, rgba(47,169,106,.35), rgba(169,227,75,.2)); font-size:1.15rem; color:var(--lime);
+}
+.dash-card .lbl{ font-weight:700; font-size:.95rem; margin-top:10px; }
+.dash-card .sub{ font-size:.74rem; color:var(--cream-dim); }
+.dash-card.wide{ grid-column:1 / -1; flex-direction:row; align-items:center; gap:14px; min-height:auto; }
+.dash-card.wide .ic{ flex-shrink:0; }
+
+/* ===== Section header ===== */
+.sec-head{ display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.sec-head .back{
+  width:38px; height:38px; border-radius:50%; background:var(--glass); border:1px solid var(--glass-brd);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--cream);
+}
+.sec-head h2{ font-size:1.25rem; font-weight:700; margin:0; }
+.sec-head .sub{ font-size:.78rem; color:var(--cream-dim); }
+
+/* ===== Upload / detect ===== */
+.upload-zone{
+  border:2px dashed var(--glass-brd); border-radius:var(--radius-lg);
+  padding:34px 18px; text-align:center; cursor:pointer;
+  transition:border-color .2s ease, background .2s ease;
+}
+.upload-zone:hover{ border-color:var(--green); background:var(--glass); }
+.upload-zone i{ font-size:2.2rem; color:var(--lime); margin-bottom:10px; }
+#previewWrap{ display:none; margin-top:16px; }
+#previewImg{ width:100%; border-radius:var(--radius-md); max-height:280px; object-fit:cover; display:block; }
+.scan-overlay{ position:relative; overflow:hidden; border-radius:var(--radius-md); }
+.scan-overlay.scanning::after{
+  content:''; position:absolute; left:0; right:0; height:3px; top:0;
+  background:linear-gradient(90deg, transparent, var(--lime), transparent);
+  box-shadow:0 0 18px 4px var(--lime);
+  animation:scanline 1.4s ease-in-out infinite;
+}
+@keyframes scanline{ 0%{ top:0;} 50%{ top:96%;} 100%{ top:0;} }
+
+/* ===== Result meter ===== */
+.health-ring{ width:120px; height:120px; margin:0 auto; position:relative; }
+.health-ring svg{ transform:rotate(-90deg); }
+.health-ring .pct{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  flex-direction:column; font-family:var(--ff-mono); font-weight:700;
+}
+.health-ring .pct b{ font-size:1.5rem; color:var(--lime); }
+.health-ring .pct small{ font-size:.62rem; color:var(--cream-dim); }
+
+.tag{
+  display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px;
+  font-size:.72rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
+}
+.tag-high{ background:rgba(224,106,90,.18); color:#F19587; border:1px solid rgba(224,106,90,.4); }
+.tag-med{ background:rgba(224,138,62,.18); color:var(--amber); border:1px solid rgba(224,138,62,.4); }
+.tag-low{ background:rgba(47,169,106,.18); color:var(--green-light); border:1px solid rgba(47,169,106,.4); }
+
+.report-row{ display:flex; gap:12px; padding:14px 0; border-bottom:1px solid var(--glass-brd); }
+.report-row:last-child{ border-bottom:none; }
+.report-row .ic{ width:36px; height:36px; border-radius:10px; background:var(--glass); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--lime); }
+.report-row h4{ font-size:.85rem; margin:0 0 3px; font-weight:700; }
+.report-row p{ font-size:.82rem; color:var(--cream-dim); margin:0; line-height:1.5; }
+
+.demo-note{
+  display:flex; gap:10px; padding:12px 14px; border-radius:var(--radius-sm);
+  background:rgba(224,138,62,.1); border:1px solid rgba(224,138,62,.3); font-size:.78rem; color:var(--cream-dim);
+}
+.demo-note i{ color:var(--amber); }
+
+/* ===== Chat ===== */
+.chat-window{ display:flex; flex-direction:column; gap:12px; min-height:340px; }
+.bubble{ max-width:82%; padding:12px 14px; border-radius:16px; font-size:.88rem; line-height:1.5; }
+.bubble.ai{ background:var(--glass); border:1px solid var(--glass-brd); align-self:flex-start; border-bottom-left-radius:4px; }
+.bubble.user{ background:linear-gradient(135deg,var(--green),var(--green-light)); color:#0B2E1F; align-self:flex-end; border-bottom-right-radius:4px; font-weight:600; }
+.chat-input-bar{ display:flex; gap:10px; margin-top:14px; position:sticky; bottom:78px; }
+
+/* ===== Weather ===== */
+.weather-hero{
+  border-radius:var(--radius-lg); padding:26px 22px; background:linear-gradient(135deg,var(--moss-2),var(--moss));
+  display:flex; align-items:center; justify-content:space-between;
+}
+.weather-hero .temp{ font-size:3rem; font-weight:800; font-family:var(--ff-display); }
+.weather-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+.weather-mini{ padding:14px 10px; text-align:center; }
+.weather-mini i{ color:var(--lime); font-size:1.2rem; margin-bottom:6px; }
+.weather-mini .v{ font-weight:700; font-family:var(--ff-mono); }
+.weather-mini .l{ font-size:.68rem; color:var(--cream-dim); text-transform:uppercase; letter-spacing:.05em; }
+
+/* ===== Lists / misc ===== */
+.list-card{ padding:16px; margin-bottom:12px; display:flex; gap:14px; align-items:flex-start; }
+.list-card .ic{ width:42px; height:42px; border-radius:12px; background:var(--glass); display:flex; align-items:center; justify-content:center; color:var(--lime); flex-shrink:0; }
+.status-pill{ font-size:.68rem; font-weight:700; padding:3px 10px; border-radius:99px; text-transform:uppercase; }
+.status-open{ background:rgba(47,169,106,.18); color:var(--green-light); }
+.status-closed{ background:rgba(224,106,90,.18); color:#F19587; }
+
+.hotspot{ border-radius:var(--radius-md); padding:16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+.hotspot.red{ border-left:4px solid var(--red); }
+.hotspot.amber{ border-left:4px solid var(--amber); }
+.hotspot.green{ border-left:4px solid var(--green); }
+
+/* ===== Bottom nav ===== */
+.bottom-nav{
+  position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
+  width:calc(100% - 36px); max-width:484px; z-index:50;
+  display:flex; justify-content:space-around; align-items:center;
+  padding:10px 6px; border-radius:24px;
+  background:rgba(18,61,40,0.72); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--glass-brd); box-shadow:var(--shadow-soft);
+}
+[data-theme="light"] .bottom-nav{ background:rgba(255,255,255,0.82); }
+.nav-item{ display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--cream-dim); font-size:.62rem; font-weight:600; padding:6px 10px; border-radius:14px; }
+.nav-item i{ font-size:1.05rem; }
+.nav-item.active{ color:var(--lime); background:rgba(169,227,75,.1); }
+
+/* ===== Toggle switch ===== */
+.switch{ position:relative; width:50px; height:28px; }
+.switch input{ opacity:0; width:0; height:0; }
+.slider{ position:absolute; inset:0; background:var(--glass-brd); border-radius:99px; cursor:pointer; transition:.3s; }
+.slider::before{ content:''; position:absolute; height:20px; width:20px; left:4px; top:4px; background:var(--cream); border-radius:50%; transition:.3s; }
+input:checked + .slider{ background:var(--green); }
+input:checked + .slider::before{ transform:translateX(22px); background:#0B2E1F; }
+
+/* ===== Mic button ===== */
+.mic-btn{
+  width:90px; height:90px; border-radius:50%; margin:0 auto;
+  background:linear-gradient(135deg,var(--green),var(--lime)); border:none;
+  display:flex; align-items:center; justify-content:center; font-size:2rem; color:#0B2E1F;
+  box-shadow:0 0 0 0 rgba(47,169,106,.6);
+}
+.mic-btn.listening{ animation:micPulse 1.4s ease-in-out infinite; }
+@keyframes micPulse{ 0%{ box-shadow:0 0 0 0 rgba(47,169,106,.6);} 70%{ box-shadow:0 0 0 22px rgba(47,169,106,0);} 100%{ box-shadow:0 0 0 0 rgba(47,169,106,0);} }
+
+/* small helpers */
+.badge-soft{ background:var(--glass); border:1px solid var(--glass-brd); font-weight:600; }
+.divider{ height:1px; background:var(--glass-brd); margin:18px 0; }
+.stat-strip{ display:flex; justify-content:space-between; gap:10px; }
+.stat-strip .stat{ flex:1; text-align:center; padding:12px 6px; }
+.stat-strip .stat b{ display:block; font-family:var(--ff-mono); font-size:1.1rem; color:var(--lime); }
+.stat-strip .stat span{ font-size:.66rem; color:var(--cream-dim); text-transform:uppercase; letter-spacing:.04em; }
+
+.lang-chip{ padding:8px 14px; border-radius:99px; border:1px solid var(--glass-brd); font-size:.8rem; font-weight:600; }
+.lang-chip.active{ background:var(--green); color:#0B2E1F; border-color:var(--green); }
+
+@media (max-width:360px){
+  .dash-grid{ gap:10px; }
+  .weather-hero .temp{ font-size:2.3rem; }
+}
+
+/* ===== Live map & API-key UI additions ===== */
+#centresMap{ width:100%; height:220px; border-radius:var(--radius-lg); overflow:hidden; border:1px solid var(--glass-brd); margin-bottom:14px; z-index:1; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip{ background:var(--moss); color:var(--cream); }
+.map-status{ font-size:.78rem; color:var(--cream-dim); text-align:center; padding:10px 0; }
+.typing-dots span{ display:inline-block; width:6px; height:6px; margin-right:3px; border-radius:50%; background:var(--cream-dim); animation:blink 1.2s infinite ease-in-out; }
+.typing-dots span:nth-child(2){ animation-delay:.2s; } .typing-dots span:nth-child(3){ animation-delay:.4s; }
+@keyframes blink{ 0%,80%,100%{ opacity:.25;} 40%{ opacity:1;} }
+.key-status{ font-size:.72rem; padding:3px 10px; border-radius:99px; font-weight:700; text-transform:uppercase; }
+.key-status.live{ background:rgba(47,169,106,.18); color:var(--green-light); }
+.key-status.demo{ background:rgba(224,138,62,.18); color:var(--amber); }
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- ================= SPLASH SCREEN ================= -->
+<div id="splash">
+  <div class="ring-scan"><i class="fa-solid fa-seedling"></i></div>
+  <h1>CropCare <span style="color:var(--lime);">AI</span></h1>
+  <p>Scanning fields for you…</p>
+  <div class="splash-bar"></div>
+</div>
+
+<div class="app">
+
+  <!-- ================= TOP BAR (hidden on splash/login) ================= -->
+  <div class="topbar" id="topbar" style="display:none;">
+    <div class="brand"><i class="fa-solid fa-seedling"></i><span>CropCare AI</span></div>
+    <div class="d-flex gap-2">
+      <button class="icon-btn" onclick="goPage('notifications')" aria-label="Notifications"><i class="fa-solid fa-bell"></i></button>
+      <button class="icon-btn" onclick="goPage('settings')" aria-label="Settings"><i class="fa-solid fa-gear"></i></button>
+    </div>
+  </div>
+
+  <!-- ================= LOGIN PAGE ================= -->
+  <div class="page" id="page-login">
+    <div class="login-hero"><i class="fa-solid fa-leaf"></i></div>
+    <h2 class="text-center mb-1" style="font-weight:800;">Welcome, Farmer 🌾</h2>
+    <p class="text-center mb-4" style="color:var(--cream-dim); font-size:.88rem;">Sign in to track your crops and get AI guidance in your language.</p>
+
+    <div class="mb-3">
+      <label class="form-label">Farmer Name</label>
+      <input type="text" class="form-control" id="loginName" placeholder="e.g. Ramesh Patil">
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Mobile Number</label>
+      <input type="tel" class="form-control" id="loginMobile" placeholder="10-digit mobile number" maxlength="10">
+    </div>
+    <button class="btn btn-leaf w-100 mb-3" onclick="doLogin()"><i class="fa-solid fa-arrow-right-to-bracket me-2"></i>Login</button>
+    <button class="btn btn-ghost w-100" onclick="doGuest()"><i class="fa-regular fa-user me-2"></i>Continue as Guest</button>
+
+    <div class="demo-note mt-4"><i class="fa-solid fa-circle-info mt-1"></i><span>Demo login — no OTP is sent. Your name is saved locally on this device via <code>localStorage</code> so real auth (Firebase/OTP) can be dropped in later.</span></div>
+  </div>
+
+  <!-- ================= HOME DASHBOARD ================= -->
+  <div class="page" id="page-home">
+    <div class="eyebrow" id="dateStrip">Today</div>
+    <div class="greeting">Namaste, <span id="farmerName">Farmer</span> 👋</div>
+    <div class="subgreet">Your fields, at a glance.</div>
+
+    <div class="glass p-3 mb-2">
+      <div class="stat-strip">
+        <div class="stat"><b id="statScans">0</b><span>Scans</span></div>
+        <div class="stat"><b>28°C</b><span>Weather</span></div>
+        <div class="stat"><b id="statAlerts">2</b><span>Alerts</span></div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="dash-card card-soft" onclick="goPage('scan')">
+        <div class="ic"><i class="fa-solid fa-camera"></i></div>
+        <div><div class="lbl">Scan Crop</div><div class="sub">AI disease detection</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('assistant')">
+        <div class="ic"><i class="fa-solid fa-robot"></i></div>
+        <div><div class="lbl">AI Assistant</div><div class="sub">Ask a farming question</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('weather')">
+        <div class="ic"><i class="fa-solid fa-cloud-sun-rain"></i></div>
+        <div><div class="lbl">Weather</div><div class="sub">Today's outlook</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('history')">
+        <div class="ic"><i class="fa-solid fa-chart-simple"></i></div>
+        <div><div class="lbl">Crop History</div><div class="sub">Past scans</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('centres')">
+        <div class="ic"><i class="fa-solid fa-location-dot"></i></div>
+        <div><div class="lbl">Agri Centres</div><div class="sub">Nearby help</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('fertilizer')">
+        <div class="ic"><i class="fa-solid fa-flask"></i></div>
+        <div><div class="lbl">Fertilizer Calc</div><div class="sub">Quantity & cost</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('outbreak')">
+        <div class="ic"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div><div class="lbl">Disease Alerts</div><div class="sub">Outbreak map</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('recommend')">
+        <div class="ic"><i class="fa-solid fa-wheat-awn"></i></div>
+        <div><div class="lbl">Crop Suggest</div><div class="sub">Best crop for you</div></div>
+      </div>
+      <div class="dash-card card-soft wide" onclick="startVoice()">
+        <div class="ic"><i class="fa-solid fa-microphone"></i></div>
+        <div><div class="lbl">Voice Assistant</div><div class="sub">Tap and speak your question</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCAN / DETECTION ================= -->
+  <div class="page" id="page-scan">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Scan Crop</h2><div class="sub">Upload or capture a leaf photo</div></div>
+    </div>
+
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+      <i class="fa-solid fa-cloud-arrow-up"></i>
+      <div style="font-weight:700;">Tap to upload image</div>
+      <div style="font-size:.78rem; color:var(--cream-dim); margin-top:4px;">JPG or PNG · or use camera below</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFile(event)">
+
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-ghost flex-fill" onclick="document.getElementById('cameraInput').click()"><i class="fa-solid fa-camera me-2"></i>Capture</button>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleFile(event)">
+      <button class="btn btn-ghost flex-fill" onclick="resetScan()"><i class="fa-solid fa-rotate-left me-2"></i>Reset</button>
+    </div>
+
+    <div id="previewWrap">
+      <div class="scan-overlay" id="scanOverlay">
+        <img id="previewImg" alt="Selected crop leaf preview">
+      </div>
+      <button class="btn btn-leaf w-100 mt-3" id="detectBtn" onclick="runDetection()"><i class="fa-solid fa-magnifying-glass me-2"></i>Detect Disease</button>
+    </div>
+
+    <div class="demo-note mt-4">
+      <i class="fa-solid fa-circle-info mt-1"></i>
+      <span>This uses <b>mock AI output</b> for the hackathon demo. See <code>runDetection()</code> in the code — swap in a real call to <b>Gemini Vision</b> or a <b>TensorFlow.js</b> model there to go live.</span>
+    </div>
+  </div>
+
+  <!-- ================= DISEASE REPORT ================= -->
+  <div class="page" id="page-report">
+    <div class="sec-head"><button class="back" onclick="goPage('scan')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Disease Report</h2><div class="sub">AI diagnosis result</div></div>
+    </div>
+
+    <div class="card-soft p-4 text-center mb-3">
+      <div class="health-ring">
+        <svg width="120" height="120">
+          <circle cx="60" cy="60" r="52" stroke="var(--glass-brd)" stroke-width="10" fill="none"/>
+          <circle id="ringProgress" cx="60" cy="60" r="52" stroke="url(#grad)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327"/>
+          <defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2FA96A"/><stop offset="100%" stop-color="#A9E34B"/>
+          </linearGradient></defs>
+        </svg>
+        <div class="pct"><b id="confVal">97%</b><small>CONFIDENCE</small></div>
+      </div>
+      <h3 class="mt-3 mb-0" id="reportDisease">Early Blight</h3>
+      <div style="color:var(--cream-dim); font-size:.85rem;" id="reportCrop">Crop: Tomato</div>
+      <span class="tag tag-high mt-2" id="reportSeverity"><i class="fa-solid fa-triangle-exclamation"></i> High Severity</span>
+    </div>
+
+    <div class="card-soft p-3">
+      <div class="report-row"><div class="ic"><i class="fa-solid fa-eye"></i></div><div><h4>Symptoms</h4><p>Dark concentric rings on lower leaves, yellowing around spots, and premature leaf drop starting near the soil line.</p></div></div>
+      <div class="report-row"><div class="ic"><i class="fa-solid fa-virus"></i></div><div><h4>Cause</h4><p>Fungal pathogen <i>Alternaria solani</i>, thriving in warm, humid conditions with prolonged leaf wetness.</p></div></div>
+      <div class="report-row"><div class="ic"><i class="fa-solid fa-pump-soap"></i></div><div><h4>Treatment</h4><p>Remove and destroy infected leaves. Improve airflow by spacing plants and avoid overhead watering.</p></div></div>
+      <div class="report-row"><div class="ic"><i class="fa-solid fa-leaf"></i></div><div><h4>Organic Solution</h4><p>Spray neem oil solution (5ml/litre) every 7 days, or a diluted copper-based organic fungicide.</p></div></div>
+      <div class="report-row"><div class="ic"><i class="fa-solid fa-flask-vial"></i></div><div><h4>Chemical Solution</h4><p>Apply Chlorothalonil or Mancozeb fungicide as per label dosage, repeating every 10–14 days.</p></div></div>
+      <div class="report-row"><div class="ic"><i class="fa-solid fa-shield"></i></div><div><h4>Prevention Tips</h4><p>Rotate crops yearly, mulch the soil, water at the base, and choose resistant tomato varieties next season.</p></div></div>
+      <div class="report-row"><div class="ic"><i class="fa-solid fa-heart-pulse"></i></div><div><h4>Recovery Advice</h4><p>With prompt treatment, plants typically recover within 2–3 weeks. Monitor new growth for reinfection.</p></div></div>
+    </div>
+
+    <button class="btn btn-leaf w-100 mt-3" onclick="goPage('assistant')"><i class="fa-solid fa-comments me-2"></i>Ask AI Assistant About This</button>
+  </div>
+
+  <!-- ================= AI ASSISTANT (CHATBOT) ================= -->
+  <div class="page" id="page-assistant">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div class="flex-fill"><h2>AI Farmer Assistant</h2><div class="sub">Ask anything about your crop</div></div>
+      <span class="key-status demo" id="assistantKeyStatus">Demo</span>
+    </div>
+
+    <div class="chat-window" id="chatWindow">
+      <div class="bubble ai">Namaste 🌱 I'm your AI Farmer Assistant. Tell me what you're seeing in your field — for example, "My tomato leaves have yellow spots."</div>
+    </div>
+
+    <div class="chat-input-bar">
+      <input type="text" class="form-control" id="chatInput" placeholder="Type your question..." onkeydown="if(event.key==='Enter') sendChat()">
+      <button class="btn btn-leaf" onclick="sendChat()"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+    <div class="demo-note mt-3" id="assistantNote"><i class="fa-solid fa-circle-info mt-1"></i><span>Running in demo mode (keyword replies). Add a free <b>Gemini API key</b> in Settings → AI API Key to get real, live AI answers here and in Voice Assistant.</span></div>
+  </div>
+
+  <!-- ================= WEATHER ================= -->
+  <div class="page" id="page-weather">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Weather</h2><div class="sub">Local field conditions</div></div>
+    </div>
+
+    <div class="weather-hero">
+      <div>
+        <div style="color:var(--cream-dim); font-size:.82rem;">Today · Partly Cloudy</div>
+        <div class="temp">28°C</div>
+      </div>
+      <i class="fa-solid fa-cloud-sun" style="font-size:3.2rem; color:var(--lime);"></i>
+    </div>
+
+    <div class="weather-grid">
+      <div class="card-soft weather-mini"><i class="fa-solid fa-droplet"></i><div class="v">68%</div><div class="l">Humidity</div></div>
+      <div class="card-soft weather-mini"><i class="fa-solid fa-cloud-rain"></i><div class="v">30%</div><div class="l">Rain Chance</div></div>
+      <div class="card-soft weather-mini"><i class="fa-solid fa-wind"></i><div class="v">12km/h</div><div class="l">Wind</div></div>
+    </div>
+
+    <div class="card-soft p-3 mt-3">
+      <h4 style="font-size:.9rem;"><i class="fa-solid fa-robot me-2" style="color:var(--lime);"></i>AI Advice</h4>
+      <p style="font-size:.85rem; color:var(--cream-dim); margin:0;">Humidity is high with a moderate rain chance — favourable conditions for fungal disease. Consider a preventive fungicide spray today and avoid evening irrigation.</p>
+    </div>
+  </div>
+
+  <!-- ================= CROP RECOMMENDATION ================= -->
+  <div class="page" id="page-recommend">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Crop Recommendation</h2><div class="sub">Best crop for your field</div></div>
+    </div>
+
+    <div class="card-soft p-3">
+      <div class="mb-3"><label class="form-label">State</label>
+        <select class="form-select" id="recState">
+          <option>Maharashtra</option><option>Punjab</option><option>Uttar Pradesh</option><option>Karnataka</option><option>Gujarat</option>
+        </select>
+      </div>
+      <div class="mb-3"><label class="form-label">Soil Type</label>
+        <select class="form-select" id="recSoil">
+          <option>Black Soil</option><option>Alluvial Soil</option><option>Red Soil</option><option>Laterite Soil</option><option>Sandy Soil</option>
+        </select>
+      </div>
+      <div class="mb-3"><label class="form-label">Season</label>
+        <select class="form-select" id="recSeason">
+          <option>Kharif (Monsoon)</option><option>Rabi (Winter)</option><option>Zaid (Summer)</option>
+        </select>
+      </div>
+      <button class="btn btn-leaf w-100" onclick="getRecommendation()"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Get Recommendation</button>
+    </div>
+
+    <div id="recResult" style="display:none;" class="card-soft p-3 mt-3">
+      <div class="eyebrow">AI Suggestion</div>
+      <h3 id="recCropName" class="mb-1">—</h3>
+      <p id="recReason" style="color:var(--cream-dim); font-size:.85rem;"></p>
+    </div>
+  </div>
+
+  <!-- ================= FERTILIZER CALCULATOR ================= -->
+  <div class="page" id="page-fertilizer">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Fertilizer Calculator</h2><div class="sub">Quantity, cost & timing</div></div>
+    </div>
+
+    <div class="card-soft p-3">
+      <div class="mb-3"><label class="form-label">Crop</label>
+        <select class="form-select" id="fertCrop">
+          <option value="1.2">Wheat</option><option value="1.5">Rice</option><option value="1.0">Cotton</option><option value="1.8">Sugarcane</option><option value="0.9">Tomato</option>
+        </select>
+      </div>
+      <div class="mb-3"><label class="form-label">Land Size (acres)</label>
+        <input type="number" class="form-control" id="fertLand" placeholder="e.g. 2.5" min="0.1" step="0.1">
+      </div>
+      <button class="btn btn-leaf w-100" onclick="calcFertilizer()"><i class="fa-solid fa-calculator me-2"></i>Calculate</button>
+    </div>
+
+    <div id="fertResult" style="display:none;" class="mt-3">
+      <div class="card-soft p-3 mb-2 d-flex justify-content-between align-items-center">
+        <span style="color:var(--cream-dim); font-size:.85rem;">Fertilizer Needed</span>
+        <b class="mono" id="fertQty">—</b>
+      </div>
+      <div class="card-soft p-3 mb-2 d-flex justify-content-between align-items-center">
+        <span style="color:var(--cream-dim); font-size:.85rem;">Estimated Cost</span>
+        <b class="mono" id="fertCost">—</b>
+      </div>
+      <div class="card-soft p-3 d-flex justify-content-between align-items-center">
+        <span style="color:var(--cream-dim); font-size:.85rem;">Application Timing</span>
+        <b style="font-size:.82rem; text-align:right;" id="fertTiming">—</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CROP HISTORY ================= -->
+  <div class="page" id="page-history">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Crop History</h2><div class="sub">Your previous scans</div></div>
+    </div>
+    <div id="historyList"></div>
+    <div id="historyEmpty" class="card-soft p-4 text-center" style="display:none;">
+      <i class="fa-solid fa-seedling mb-2" style="font-size:1.8rem; color:var(--green-light);"></i>
+      <p style="color:var(--cream-dim); font-size:.85rem; margin:0;">No scans yet. Run a Scan Crop detection to build your history.</p>
+    </div>
+  </div>
+
+  <!-- ================= NEARBY AGRI CENTRES ================= -->
+  <div class="page" id="page-centres">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Nearby Agriculture Centres</h2><div class="sub">Get expert help in person</div></div>
+    </div>
+
+    <div id="centresMap"></div>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span style="font-size:.8rem; color:var(--cream-dim);" id="centresStatusLabel">Tap below to use your real location</span>
+      <button class="btn btn-ghost" style="padding:8px 14px; font-size:.8rem;" onclick="loadNearbyCentres()"><i class="fa-solid fa-location-crosshairs me-2"></i>Find near me</button>
+    </div>
+
+    <div id="centresList"></div>
+    <div class="map-status" id="centresStatus"></div>
+
+    <div class="demo-note mt-2"><i class="fa-solid fa-circle-info mt-1"></i><span>The map and pins are <b>real</b> — it uses your device's actual GPS location and live OpenStreetMap data (via the free Overpass API, no key needed). If OSM has no tagged agri shops nearby, demo listings are shown so the screen isn't empty.</span></div>
+  </div>
+
+  <!-- ================= DISEASE OUTBREAK MAP ================= -->
+  <div class="page" id="page-outbreak">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Disease Outbreak Map</h2><div class="sub">Risk hotspots near you</div></div>
+    </div>
+
+    <div class="hotspot card-soft red"><div><b>Nashik Belt</b><div style="font-size:.78rem; color:var(--cream-dim);">Late Blight reported in 12 farms</div></div><span class="tag tag-high">High Risk</span></div>
+    <div class="hotspot card-soft amber"><div><b>Pune East</b><div style="font-size:.78rem; color:var(--cream-dim);">Early Blight — rising cases</div></div><span class="tag tag-med">Medium Risk</span></div>
+    <div class="hotspot card-soft green"><div><b>Satara Region</b><div style="font-size:.78rem; color:var(--cream-dim);">No active outbreaks</div></div><span class="tag tag-low">Low Risk</span></div>
+
+    <div class="demo-note mt-2"><i class="fa-solid fa-circle-info mt-1"></i><span>Static demo zones. A real build can plot live case data on a Leaflet/Google Maps layer here.</span></div>
+  </div>
+
+  <!-- ================= NOTIFICATIONS ================= -->
+  <div class="page" id="page-notifications">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div class="flex-fill"><h2>Notifications</h2><div class="sub">Reminders & alerts</div></div>
+    </div>
+
+    <div class="card-soft p-3 mb-3 d-flex justify-content-between align-items-center">
+      <div><b style="font-size:.88rem;">Live Crop Alerts</b><div style="font-size:.76rem; color:var(--cream-dim);" id="liveAlertStatus">Off — enable to get real device notifications</div></div>
+      <label class="switch"><input type="checkbox" id="liveAlertToggle" onchange="toggleLiveAlerts()"><span class="slider"></span></label>
+    </div>
+
+    <div id="notifList"></div>
+
+    <div class="demo-note mt-2"><i class="fa-solid fa-circle-info mt-1"></i><span>Turning this on uses your browser's real <b>Notification API</b> to push alerts to your device on a timer — genuinely real notifications. True server-pushed, real-time alerts (sent the instant an outbreak is reported) need a backend with Firebase Cloud Messaging or a WebSocket server, which isn't possible in a single static HTML file — see the note in the code for how to add one.</span></div>
+  </div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div class="page" id="page-settings">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Settings</h2><div class="sub">Appearance & language</div></div>
+    </div>
+
+    <div class="card-soft p-3 mb-3 d-flex justify-content-between align-items-center">
+      <div><b>Dark Mode</b><div style="font-size:.78rem; color:var(--cream-dim);">Easier on the eyes in the field</div></div>
+      <label class="switch"><input type="checkbox" id="themeToggle" checked onchange="toggleTheme()"><span class="slider"></span></label>
+    </div>
+
+    <div class="card-soft p-3 mb-3">
+      <b class="d-block mb-2">Language</b>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="lang-chip active" data-lang="en" onclick="setLanguage('en')">English</button>
+        <button class="lang-chip" data-lang="hi" onclick="setLanguage('hi')">हिंदी</button>
+        <button class="lang-chip" data-lang="mr" onclick="setLanguage('mr')">मराठी</button>
+      </div>
+    </div>
+
+    <div class="card-soft p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <b>AI API Key</b>
+        <span class="key-status demo" id="settingsKeyStatus">Demo mode</span>
+      </div>
+      <p style="font-size:.78rem; color:var(--cream-dim); margin-bottom:10px;">
+        Paste a free <b>Google Gemini</b> API key to switch the AI Assistant and Voice Assistant from demo replies to real, live AI answers. Get one free at
+        <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--lime); text-decoration:underline;">aistudio.google.com/apikey</a>.
+      </p>
+      <input type="password" class="form-control mb-2" id="apiKeyInput" placeholder="Paste your Gemini API key here">
+      <div class="d-flex gap-2">
+        <button class="btn btn-leaf flex-fill" onclick="saveApiKey()"><i class="fa-solid fa-key me-2"></i>Save Key</button>
+        <button class="btn btn-ghost flex-fill" onclick="clearApiKey()"><i class="fa-solid fa-trash me-2"></i>Remove</button>
+      </div>
+      <div class="demo-note mt-3" style="margin-bottom:0;"><i class="fa-solid fa-triangle-exclamation mt-1"></i><span>This is a client-only demo file, so the key is stored in this browser's <code>localStorage</code> and sent directly from the browser to Google. Fine for a hackathon demo — for a public production app, call the API from a backend instead so the key isn't exposed.</span></div>
+    </div>
+
+    <button class="btn btn-ghost w-100 mb-2" onclick="goPage('about')"><i class="fa-solid fa-circle-info me-2"></i>About CropCare AI</button>
+    <button class="btn btn-ghost w-100 mb-2" onclick="goPage('contact')"><i class="fa-solid fa-envelope me-2"></i>Contact Developer</button>
+    <button class="btn btn-ghost w-100" style="border-color:rgba(224,106,90,.4); color:#F19587;" onclick="logout()"><i class="fa-solid fa-right-from-bracket me-2"></i>Log Out</button>
+  </div>
+
+  <!-- ================= ABOUT ================= -->
+  <div class="page" id="page-about">
+    <div class="sec-head"><button class="back" onclick="goPage('settings')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>About</h2><div class="sub">Our mission</div></div>
+    </div>
+    <div class="card-soft p-4">
+      <p style="font-size:.88rem; line-height:1.7; color:var(--cream-dim);">
+        <b style="color:var(--cream);">CropCare AI</b> was built to put an AI plant-disease expert in the pocket of every farmer, especially in regions where agronomists are scarce and crop loss from disease can be devastating to a family's income.
+      </p>
+      <p style="font-size:.88rem; line-height:1.7; color:var(--cream-dim);">
+        <b style="color:var(--cream);">Our mission</b> is to make accurate, fast, and free crop health guidance available to anyone with a phone camera — no internet-heavy app, no login required to try it.
+      </p>
+      <p style="font-size:.88rem; line-height:1.7; color:var(--cream-dim);">
+        <b style="color:var(--cream);">Future scope</b> includes a real vision model (Gemini Vision / TensorFlow.js), offline detection, live mandi price feeds, and a farmer community board for peer advice.
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= CONTACT ================= -->
+  <div class="page" id="page-contact">
+    <div class="sec-head"><button class="back" onclick="goPage('settings')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Contact</h2><div class="sub">Get in touch</div></div>
+    </div>
+    <div class="card-soft p-4 text-center">
+      <div class="ic mx-auto mb-3" style="width:56px; height:56px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:var(--glass);"><i class="fa-solid fa-user" style="font-size:1.4rem; color:var(--lime);"></i></div>
+      <h4 class="mb-1">Developer Name</h4>
+      <p style="color:var(--cream-dim); font-size:.85rem;">Full Stack & AI Engineer</p>
+      <div class="d-flex justify-content-center gap-3 mt-3">
+        <a href="mailto:team@cropcare.ai" class="icon-btn"><i class="fa-solid fa-envelope"></i></a>
+        <a href="#" class="icon-btn"><i class="fa-brands fa-github"></i></a>
+        <a href="#" class="icon-btn"><i class="fa-brands fa-linkedin-in"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VOICE ASSISTANT ================= -->
+  <div class="page" id="page-voice">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Voice Assistant</h2><div class="sub">Speak your question</div></div>
+    </div>
+    <div class="card-soft p-4 text-center">
+      <button class="mic-btn" id="micBtn" onclick="startVoice()"><i class="fa-solid fa-microphone"></i></button>
+      <p class="mt-4 mb-0" id="voiceStatus" style="color:var(--cream-dim); font-size:.88rem;">Tap the mic and speak in English</p>
+      <div class="divider"></div>
+      <p class="mono mb-0" id="voiceTranscript" style="min-height:24px; font-size:.9rem;"></p>
+    </div>
+    <div class="card-soft p-3 mt-3" id="voiceReplyCard" style="display:none;">
+      <div class="eyebrow"><i class="fa-solid fa-volume-high me-1"></i>AI spoke back</div>
+      <p id="voiceReplyText" style="font-size:.85rem; color:var(--cream-dim); margin:0;"></p>
+    </div>
+    <div class="demo-note mt-3"><i class="fa-solid fa-circle-info mt-1"></i><span>Speech-to-text and text-to-speech here are real (your browser's Web Speech API — no key needed). The reply content itself is real AI only when a Gemini API key is set in Settings; otherwise it uses the same demo keyword replies as the chat.</span></div>
+  </div>
+
+  <!-- ================= BOTTOM NAV ================= -->
+  <div class="bottom-nav" id="bottomNav" style="display:none;">
+    <div class="nav-item active" data-nav="home" onclick="goPage('home')"><i class="fa-solid fa-house"></i>Home</div>
+    <div class="nav-item" data-nav="scan" onclick="goPage('scan')"><i class="fa-solid fa-camera"></i>Scan</div>
+    <div class="nav-item" data-nav="assistant" onclick="goPage('assistant')"><i class="fa-solid fa-robot"></i>Assistant</div>
+    <div class="nav-item" data-nav="history" onclick="goPage('history')"><i class="fa-solid fa-chart-simple"></i>History</div>
+    <div class="nav-item" data-nav="settings" onclick="goPage('settings')"><i class="fa-solid fa-gear"></i>Settings</div>
+  </div>
+
+</div>
+
+<!-- Leaflet.js for the real live map (free, no API key required) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+/* ============================================================
+   CROPCARE AI — APPLICATION LOGIC
+   Single-file vanilla JS. No backend. Uses localStorage for
+   login, crop history, theme, and language preference.
+   ============================================================ */
+
+/* ---------- Splash screen ---------- */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('splash').style.display = 'none';
+    initApp();
+  }, 2200);
+});
+
+/* ---------- App init / routing ---------- */
+function initApp(){
+  const savedTheme = localStorage.getItem('cc_theme') || 'dark';
+  document.body.setAttribute('data-theme', savedTheme);
+  document.getElementById('themeToggle').checked = savedTheme === 'dark';
+
+  const savedLang = localStorage.getItem('cc_lang') || 'en';
+  setLanguage(savedLang, true);
+
+  const user = localStorage.getItem('cc_user');
+  if(user){
+    document.getElementById('farmerName').textContent = JSON.parse(user).name || 'Farmer';
+    showApp();
+    goPage('home');
+  } else {
+    showLoginOnly();
+  }
+  renderHistory();
+  document.getElementById('dateStrip').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long' });
+
+  // Load saved Gemini API key (if any) and reflect real/demo status in the UI
+  const savedKey = localStorage.getItem('cc_gemini_key') || '';
+  if(document.getElementById('apiKeyInput')) document.getElementById('apiKeyInput').value = savedKey;
+  updateKeyStatusUI();
+
+  // Restore live-alert toggle state
+  const alertsOn = localStorage.getItem('cc_alerts_on') === 'true';
+  if(document.getElementById('liveAlertToggle')) document.getElementById('liveAlertToggle').checked = alertsOn;
+  renderNotifications();
+  if(alertsOn) startLiveAlerts(true);
+}
+
+function showLoginOnly(){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-login').classList.add('active');
+  document.getElementById('topbar').style.display = 'none';
+  document.getElementById('bottomNav').style.display = 'none';
+}
+function showApp(){
+  document.getElementById('topbar').style.display = 'flex';
+  document.getElementById('bottomNav').style.display = 'flex';
+}
+
+function goPage(name){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + name);
+  if(target) target.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.nav === name));
+  window.scrollTo({top:0, behavior:'smooth'});
+  // Lazy-init the live map only when the Centres page is actually opened
+  if(name === 'centres') setTimeout(loadNearbyCentres, 150);
+}
+
+/* ---------- Login ---------- */
+function doLogin(){
+  const name = document.getElementById('loginName').value.trim();
+  const mobile = document.getElementById('loginMobile').value.trim();
+  if(!name || mobile.length !== 10){
+    alert('Please enter your name and a valid 10-digit mobile number.');
+    return;
+  }
+  localStorage.setItem('cc_user', JSON.stringify({ name, mobile }));
+  document.getElementById('farmerName').textContent = name;
+  showApp();
+  goPage('home');
+}
+function doGuest(){
+  localStorage.setItem('cc_user', JSON.stringify({ name:'Guest' }));
+  document.getElementById('farmerName').textContent = 'Guest';
+  showApp();
+  goPage('home');
+}
+function logout(){
+  localStorage.removeItem('cc_user');
+  location.reload();
+}
+
+/* ---------- Theme ---------- */
+function toggleTheme(){
+  const isDark = document.getElementById('themeToggle').checked;
+  const theme = isDark ? 'dark' : 'light';
+  document.body.setAttribute('data-theme', theme);
+  localStorage.setItem('cc_theme', theme);
+}
+
+/* ---------- Language (demo translation) ---------- */
+const translations = {
+  en: { greet:'Namaste', scan:'Scan Crop', assistant:'AI Assistant' },
+  hi: { greet:'नमस्ते', scan:'फसल स्कैन करें', assistant:'एआई सहायक' },
+  mr: { greet:'नमस्कार', scan:'पीक स्कॅन करा', assistant:'एआय सहाय्यक' }
+};
+function setLanguage(lang, silent){
+  localStorage.setItem('cc_lang', lang);
+  document.querySelectorAll('.lang-chip').forEach(c => c.classList.toggle('active', c.dataset.lang === lang));
+  const t = translations[lang] || translations.en;
+  // Demo: swap a few key labels to show the mechanism working end-to-end.
+  const homeGreetEl = document.querySelector('.greeting');
+  if(homeGreetEl){
+    const nameSpan = document.getElementById('farmerName');
+    const nameText = nameSpan ? nameSpan.textContent : 'Farmer';
+    homeGreetEl.innerHTML = t.greet + ', <span id="farmerName">' + nameText + '</span> 👋';
+  }
+  if(!silent) console.log('Language switched to', lang, '— extend the `translations` object to cover more UI strings.');
+}
+
+/* ---------- Scan / Upload ---------- */
+let currentImageData = null;
+function handleFile(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    currentImageData = e.target.result;
+    document.getElementById('previewImg').src = currentImageData;
+    document.getElementById('previewWrap').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+function resetScan(){
+  currentImageData = null;
+  document.getElementById('previewWrap').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('cameraInput').value = '';
+}
+
+/*
+ * runDetection()
+ * -------------------------------------------------------------
+ * DEMO ONLY. This simulates an AI vision model response.
+ *
+ * TO GO LIVE:
+ *   1) Send `currentImageData` (base64) to a real endpoint, e.g.
+ *      Gemini Vision (multimodal) or a TensorFlow.js model
+ *      loaded client-side.
+ *   2) Replace the setTimeout + mockResults below with the
+ *      parsed real prediction: { crop, disease, confidence, severity }.
+ * -------------------------------------------------------------
+ */
+function runDetection(){
+  if(!currentImageData){ alert('Please upload or capture an image first.'); return; }
+  const overlay = document.getElementById('scanOverlay');
+  const btn = document.getElementById('detectBtn');
+  overlay.classList.add('scanning');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Analyzing…';
+
+  setTimeout(() => {
+    // ---- Mock AI output (replace with real API response) ----
+    const mockResults = [
+      { crop:'Tomato', disease:'Early Blight', confidence:97, severity:'High' },
+      { crop:'Wheat', disease:'Leaf Rust', confidence:91, severity:'Medium' },
+      { crop:'Rice', disease:'Bacterial Leaf Blight', confidence:88, severity:'Medium' },
+      { crop:'Cotton', disease:'Healthy Leaf', confidence:95, severity:'Low' }
+    ];
+    const result = mockResults[Math.floor(Math.random() * mockResults.length)];
+
+    overlay.classList.remove('scanning');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass me-2"></i>Detect Disease';
+
+    saveHistory(result);
+    showReport(result);
+    goPage('report');
+  }, 1900);
+}
+
+function showReport(result){
+  document.getElementById('reportDisease').textContent = result.disease;
+  document.getElementById('reportCrop').textContent = 'Crop: ' + result.crop;
+  document.getElementById('confVal').textContent = result.confidence + '%';
+
+  const circumference = 327;
+  const offset = circumference - (circumference * result.confidence / 100);
+  document.getElementById('ringProgress').style.strokeDashoffset = offset;
+
+  const sevEl = document.getElementById('reportSeverity');
+  sevEl.className = 'tag mt-2 ' + (result.severity === 'High' ? 'tag-high' : result.severity === 'Medium' ? 'tag-med' : 'tag-low');
+  sevEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ' + result.severity + ' Severity';
+}
+
+/* ---------- Crop History (localStorage) ---------- */
+function saveHistory(result){
+  const history = JSON.parse(localStorage.getItem('cc_history') || '[]');
+  history.unshift({ ...result, date: new Date().toLocaleDateString('en-IN', { day:'numeric', month:'short' }) });
+  localStorage.setItem('cc_history', JSON.stringify(history.slice(0, 20)));
+  document.getElementById('statScans').textContent = history.length;
+  renderHistory();
+}
+function renderHistory(){
+  const history = JSON.parse(localStorage.getItem('cc_history') || '[]');
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  document.getElementById('statScans').textContent = history.length;
+  if(history.length === 0){ list.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = history.map(h => `
+    <div class="list-card card-soft">
+      <div class="ic"><i class="fa-solid fa-leaf"></i></div>
+      <div class="flex-fill">
+        <div class="d-flex justify-content-between"><b>${h.crop}</b><span class="mono" style="font-size:.72rem; color:var(--cream-dim);">${h.date}</span></div>
+        <div style="font-size:.8rem; color:var(--cream-dim);">${h.disease} · ${h.confidence}% confidence</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ---------- API Key management (Gemini) ---------- */
+/*
+ * Stored client-side in localStorage. Fine for a hackathon demo;
+ * for production, proxy requests through your own backend instead
+ * so the key is never exposed in the browser.
+ */
+function saveApiKey(){
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if(!key){ alert('Please paste a Gemini API key first.'); return; }
+  localStorage.setItem('cc_gemini_key', key);
+  updateKeyStatusUI();
+  alert('API key saved. The AI Assistant and Voice Assistant will now use real, live AI replies.');
+}
+function clearApiKey(){
+  localStorage.removeItem('cc_gemini_key');
+  document.getElementById('apiKeyInput').value = '';
+  updateKeyStatusUI();
+}
+function hasLiveKey(){
+  return !!localStorage.getItem('cc_gemini_key');
+}
+function updateKeyStatusUI(){
+  const live = hasLiveKey();
+  document.querySelectorAll('#settingsKeyStatus, #assistantKeyStatus').forEach(el => {
+    if(!el) return;
+    el.textContent = live ? 'Live' : 'Demo';
+    el.className = 'key-status ' + (live ? 'live' : 'demo');
+  });
+  const note = document.getElementById('assistantNote');
+  if(note){
+    note.innerHTML = live
+      ? '<i class="fa-solid fa-circle-check mt-1"></i><span>Connected to the live Gemini API — replies below are real AI answers, not scripted demo text.</span>'
+      : '<i class="fa-solid fa-circle-info mt-1"></i><span>Running in demo mode (keyword replies). Add a free <b>Gemini API key</b> in Settings → AI API Key to get real, live AI answers here and in Voice Assistant.</span>';
+  }
+}
+
+/* ---------- AI Chat Assistant ---------- */
+/*
+ * callGeminiAPI(prompt)
+ * REAL live call to Google's Gemini API directly from the browser
+ * (Gemini's Generative Language API allows CORS, so no backend is
+ * needed for a hackathon demo). Returns the model's text reply.
+ */
+async function callGeminiAPI(prompt){
+  const key = localStorage.getItem('cc_gemini_key');
+  const systemPrompt = 'You are CropCare AI, a friendly farming assistant for Indian farmers. Give short, practical, plain-language advice (max 80 words) about crop diseases, fertilizers, irrigation, and prevention. Use simple formatting with line breaks, no markdown headers.';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role:'user', parts:[{ text: prompt }] }],
+      systemInstruction: { parts:[{ text: systemPrompt }] }
+    })
+  });
+  if(!res.ok) throw new Error('Gemini API error: ' + res.status);
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if(!text) throw new Error('Empty response from Gemini');
+  return text;
+}
+
+/*
+ * getDemoReply(msg)
+ * Fallback keyword-matched reply, used when no API key is set or
+ * the live call fails (e.g. offline, invalid key, rate limit).
+ */
+function getDemoReply(msg){
+  const m = msg.toLowerCase();
+  if(m.includes('yellow') && m.includes('spot')){
+    return 'Possible disease: Early Blight\n\nAdvice: Remove affected leaves, avoid overhead watering, and apply a neem oil spray every 7 days. If it spreads, consider a Mancozeb-based fungicide.';
+  }
+  if(m.includes('wilt')){
+    return 'Wilting can indicate Fusarium Wilt or simple water stress. Check soil moisture first — if the soil is moist but leaves still wilt, isolate the plant and avoid replanting that spot with the same crop next season.';
+  }
+  if(m.includes('fertilizer') || m.includes('nutrient')){
+    return 'For most vegetable crops, a balanced NPK (10:26:26) at planting followed by a nitrogen top-dress 3–4 weeks later works well. Try the Fertilizer Calculator on the home screen for exact quantities.';
+  }
+  if(m.includes('water') || m.includes('irrigat')){
+    return 'Water early morning at the base of the plant rather than overhead — this reduces leaf wetness and fungal risk while improving absorption.';
+  }
+  if(m.includes('rust')){
+    return 'Orange-brown pustules usually mean Leaf Rust. Apply a triazole fungicide and avoid dense planting to improve airflow.';
+  }
+  return "I can help with disease symptoms, fertilizer guidance, irrigation timing, and prevention tips. Could you describe what you're seeing on the leaves, stem, or fruit?";
+}
+
+/*
+ * fetchAIReply(msg)
+ * Tries the real Gemini API first if a key is saved; falls back to
+ * the demo keyword replies on any error so the app never breaks.
+ */
+async function fetchAIReply(msg){
+  if(hasLiveKey()){
+    try{
+      return await callGeminiAPI(msg);
+    }catch(err){
+      console.error(err);
+      return getDemoReply(msg) + "\n\n(Live AI call failed — showing a demo answer instead. Check your API key or connection.)";
+    }
+  }
+  return getDemoReply(msg);
+}
+
+async function sendChat(){
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if(!msg) return;
+  appendBubble(msg, 'user');
+  input.value = '';
+  const typingId = appendTyping();
+  const reply = await fetchAIReply(msg);
+  removeTyping(typingId);
+  appendBubble(reply.replace(/\n/g, '<br>'), 'ai');
+}
+function appendBubble(text, who){
+  const win = document.getElementById('chatWindow');
+  const div = document.createElement('div');
+  div.className = 'bubble ' + who;
+  div.innerHTML = text;
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+}
+function appendTyping(){
+  const win = document.getElementById('chatWindow');
+  const div = document.createElement('div');
+  const id = 'typing-' + Date.now();
+  div.id = id;
+  div.className = 'bubble ai typing-dots';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+  return id;
+}
+function removeTyping(id){
+  const el = document.getElementById(id);
+  if(el) el.remove();
+}
+
+/* ---------- Crop Recommendation (demo logic) ---------- */
+function getRecommendation(){
+  const soil = document.getElementById('recSoil').value;
+  const season = document.getElementById('recSeason').value;
+  const table = {
+    'Black Soil|Kharif (Monsoon)': ['Cotton', 'Cotton thrives in black soil\'s moisture-retaining clay during monsoon.'],
+    'Black Soil|Rabi (Winter)': ['Wheat', 'Black soil\'s water retention supports wheat through the dry winter months.'],
+    'Alluvial Soil|Kharif (Monsoon)': ['Rice', 'Alluvial soil\'s fertility and water-holding capacity is ideal for paddy.'],
+    'Alluvial Soil|Rabi (Winter)': ['Wheat', 'Nutrient-rich alluvial soil is classic wheat-belt terrain in the Rabi season.'],
+    'Red Soil|Kharif (Monsoon)': ['Groundnut', 'Well-drained red soil suits groundnut during monsoon rains.'],
+    'Laterite Soil|Zaid (Summer)': ['Cashew', 'Laterite soil with good drainage favours cashew plantations.'],
+    'Sandy Soil|Zaid (Summer)': ['Watermelon', 'Sandy soil drains fast, matching watermelon\'s low water-logging tolerance.']
+  };
+  const key = soil + '|' + season;
+  const fallback = ['Millet (Bajra)', 'A hardy, low-water crop that adapts well across most soil types and seasons.'];
+  const [crop, reason] = table[key] || fallback;
+  document.getElementById('recCropName').textContent = crop;
+  document.getElementById('recReason').textContent = reason;
+  document.getElementById('recResult').style.display = 'block';
+}
+
+/* ---------- Fertilizer Calculator (demo formulas) ---------- */
+function calcFertilizer(){
+  const factor = parseFloat(document.getElementById('fertCrop').value);
+  const land = parseFloat(document.getElementById('fertLand').value);
+  if(!land || land <= 0){ alert('Please enter a valid land size.'); return; }
+  const qtyKg = (factor * land * 50).toFixed(1); // demo formula: base 50kg/acre scaled by crop factor
+  const cost = (qtyKg * 28).toFixed(0); // demo: ₹28 per kg blended NPK
+  document.getElementById('fertQty').textContent = qtyKg + ' kg';
+  document.getElementById('fertCost').textContent = '₹' + Number(cost).toLocaleString('en-IN');
+  document.getElementById('fertTiming').textContent = 'Split: 50% at sowing, 30% at 30 days, 20% at flowering';
+  document.getElementById('fertResult').style.display = 'block';
+}
+
+/* ---------- Voice Assistant (Web Speech API) ---------- */
+/*
+ * startVoice()
+ * REAL speech-to-text via the browser's Web Speech API, then a real
+ * (if a Gemini key is set) or demo AI reply, spoken back aloud with
+ * real text-to-speech (SpeechSynthesis) — no API key needed for the
+ * voice parts themselves.
+ */
+function startVoice(){
+  goPage('voice');
+  const statusEl = document.getElementById('voiceStatus');
+  const transcriptEl = document.getElementById('voiceTranscript');
+  const micBtn = document.getElementById('micBtn');
+  const replyCard = document.getElementById('voiceReplyCard');
+  const replyText = document.getElementById('voiceReplyText');
+  replyCard.style.display = 'none';
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if(!SpeechRecognition){
+    statusEl.textContent = 'Voice input is not supported in this browser. Try Chrome on Android or desktop.';
+    return;
+  }
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'en-IN';
+  recognition.interimResults = false;
+
+  micBtn.classList.add('listening');
+  statusEl.textContent = 'Listening…';
+
+  recognition.start();
+  recognition.onresult = async (e) => {
+    const text = e.results[0][0].transcript;
+    transcriptEl.textContent = '"' + text + '"';
+    statusEl.textContent = hasLiveKey() ? 'Thinking (live AI)…' : 'Thinking…';
+    micBtn.classList.remove('listening');
+
+    const reply = await fetchAIReply(text);
+    replyText.textContent = reply;
+    replyCard.style.display = 'block';
+    statusEl.textContent = 'Tap the mic to ask again';
+    speakReply(reply);
+  };
+  recognition.onerror = () => {
+    statusEl.textContent = 'Could not hear you clearly — please try again.';
+    micBtn.classList.remove('listening');
+  };
+  recognition.onend = () => micBtn.classList.remove('listening');
+}
+
+function speakReply(text){
+  if(!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel(); // stop any previous speech
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-IN';
+  utter.rate = 0.98;
+  window.speechSynthesis.speak(utter);
+}
+
+/* ============================================================
+   LIVE NEARBY AGRICULTURE CENTRES (real GPS + real OpenStreetMap
+   data via the free Overpass API — no API key required)
+   ============================================================ */
+let leafletMap = null;
+let mapMarkersLayer = null;
+
+function haversineKm(lat1, lon1, lat2, lon2){
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function loadNearbyCentres(){
+  const statusLabel = document.getElementById('centresStatusLabel');
+  const statusEl = document.getElementById('centresStatus');
+  const listEl = document.getElementById('centresList');
+  if(!navigator.geolocation){
+    statusEl.textContent = 'Geolocation is not supported on this device/browser.';
+    renderDemoCentres();
+    return;
+  }
+  statusLabel.textContent = 'Getting your location…';
+  statusEl.textContent = '';
+
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude, longitude } = pos.coords;
+    statusLabel.textContent = 'Using your real location';
+    initOrUpdateMap(latitude, longitude);
+    statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Searching live OpenStreetMap data nearby…';
+
+    try{
+      const places = await fetchOverpassAgriPlaces(latitude, longitude);
+      if(places.length === 0){
+        statusEl.textContent = 'No tagged agriculture points found nearby on OpenStreetMap — showing sample listings instead.';
+        renderDemoCentres();
+        return;
+      }
+      statusEl.textContent = `Found ${places.length} real nearby result(s) from OpenStreetMap.`;
+      renderCentresList(places, latitude, longitude);
+      plotMarkers(places, latitude, longitude);
+    }catch(err){
+      console.error(err);
+      statusEl.textContent = 'Could not reach the live map service — showing sample listings instead.';
+      renderDemoCentres();
+    }
+  }, (err) => {
+    statusLabel.textContent = 'Location permission denied or unavailable';
+    statusEl.textContent = 'Enable location access in your browser to see real nearby centres. Showing sample listings for now.';
+    renderDemoCentres();
+  }, { enableHighAccuracy:true, timeout:10000 });
+}
+
+function initOrUpdateMap(lat, lon){
+  if(!leafletMap){
+    leafletMap = L.map('centresMap').setView([lat, lon], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(leafletMap);
+    mapMarkersLayer = L.layerGroup().addTo(leafletMap);
+    L.circleMarker([lat, lon], { radius:8, color:'#A9E34B', fillColor:'#2FA96A', fillOpacity:1 })
+      .addTo(leafletMap).bindPopup('You are here');
+  } else {
+    leafletMap.setView([lat, lon], 13);
+  }
+}
+
+/*
+ * fetchOverpassAgriPlaces(lat, lon)
+ * Real, free, key-less query against the OpenStreetMap Overpass API
+ * for nearby agriculture-related points (shops, offices, cooperatives).
+ */
+async function fetchOverpassAgriPlaces(lat, lon){
+  const radius = 8000; // meters
+  const query = `
+    [out:json][timeout:15];
+    (
+      node["shop"="agrarian"](around:${radius},${lat},${lon});
+      node["shop"="farm"](around:${radius},${lat},${lon});
+      node["office"="agriculture"](around:${radius},${lat},${lon});
+      node["amenity"="marketplace"]["name"~"agri|krishi|farmer",i](around:${radius},${lat},${lon});
+      node["landuse"="farmland"]["name"](around:${radius},${lat},${lon});
+    );
+    out center 15;
+  `;
+  const res = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    body: 'data=' + encodeURIComponent(query)
+  });
+  if(!res.ok) throw new Error('Overpass API error: ' + res.status);
+  const data = await res.json();
+  return (data.elements || [])
+    .filter(el => el.lat && el.lon)
+    .map(el => ({
+      name: el.tags?.name || el.tags?.shop || el.tags?.office || 'Agriculture point',
+      lat: el.lat, lon: el.lon,
+      distance: haversineKm(lat, lon, el.lat, el.lon).toFixed(1)
+    }))
+    .sort((a,b) => a.distance - b.distance)
+    .slice(0, 10);
+}
+
+function plotMarkers(places, userLat, userLon){
+  mapMarkersLayer.clearLayers();
+  places.forEach(p => {
+    L.marker([p.lat, p.lon]).addTo(mapMarkersLayer)
+      .bindPopup(`<b>${p.name}</b><br>${p.distance} km away`);
+  });
+}
+
+function renderCentresList(places, userLat, userLon){
+  const listEl = document.getElementById('centresList');
+  listEl.innerHTML = places.map(p => `
+    <div class="list-card card-soft">
+      <div class="ic"><i class="fa-solid fa-location-dot"></i></div>
+      <div class="flex-fill">
+        <div class="d-flex justify-content-between"><b>${p.name}</b></div>
+        <div style="font-size:.78rem; color:var(--cream-dim);">${p.distance} km away · Live OpenStreetMap result</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderDemoCentres(){
+  const listEl = document.getElementById('centresList');
+  listEl.innerHTML = `
+    <div class="list-card card-soft"><div class="ic"><i class="fa-solid fa-building-columns"></i></div>
+      <div class="flex-fill"><div class="d-flex justify-content-between"><b>Krishi Vigyan Kendra</b><span class="status-pill status-open">Open</span></div>
+      <div style="font-size:.78rem; color:var(--cream-dim);">2.3 km away · +91 98xxxxxx01 (sample)</div></div></div>
+    <div class="list-card card-soft"><div class="ic"><i class="fa-solid fa-seedling"></i></div>
+      <div class="flex-fill"><div class="d-flex justify-content-between"><b>District Agri Office</b><span class="status-pill status-open">Open</span></div>
+      <div style="font-size:.78rem; color:var(--cream-dim);">4.7 km away · +91 98xxxxxx02 (sample)</div></div></div>
+    <div class="list-card card-soft"><div class="ic"><i class="fa-solid fa-shop"></i></div>
+      <div class="flex-fill"><div class="d-flex justify-content-between"><b>Farmer Input Co-op Store</b><span class="status-pill status-closed">Closed</span></div>
+      <div style="font-size:.78rem; color:var(--cream-dim);">1.1 km away · +91 98xxxxxx03 (sample)</div></div></div>`;
+}
+
+/* ============================================================
+   LIVE CROP ALERT NOTIFICATIONS
+   Uses the browser's real Notification API to push alerts to the
+   device on a timer. This is genuinely real on-device notification
+   delivery — but it only fires while this tab/app is open, because
+   there's no backend here to push to a closed app.
+
+   TO MAKE THIS FULLY SERVER-PUSHED (works even when the app/tab is
+   closed): stand up a small backend, register a Service Worker,
+   and use Firebase Cloud Messaging or the Web Push API to send
+   alerts from a server the instant a new outbreak is reported.
+   ============================================================ */
+const alertFeed = [
+  { icon:'fa-droplet', title:'Irrigation Reminder', body:'Water your tomato plot before 6 PM today.' },
+  { icon:'fa-flask', title:'Fertilizer Due', body:'Second dose of urea is due in 2 days.' },
+  { icon:'fa-triangle-exclamation', title:'Disease Risk Rising', body:'Humid conditions increase blight risk this week.' },
+  { icon:'fa-cloud-showers-heavy', title:'Rain Alert', body:'Heavy rain expected tonight — delay any pesticide spray.' },
+  { icon:'fa-bug', title:'Pest Outbreak Nearby', body:'Aphid activity reported within 10km of your area.' }
+];
+let liveAlertTimer = null;
+
+function toggleLiveAlerts(){
+  const on = document.getElementById('liveAlertToggle').checked;
+  localStorage.setItem('cc_alerts_on', on);
+  if(on) startLiveAlerts(); else stopLiveAlerts();
+}
+
+function startLiveAlerts(silent){
+  const statusEl = document.getElementById('liveAlertStatus');
+  if(!('Notification' in window)){
+    statusEl.textContent = 'Notifications are not supported in this browser.';
+    return;
+  }
+  if(Notification.permission === 'denied'){
+    statusEl.textContent = 'Notification permission was blocked — enable it in browser site settings.';
+    document.getElementById('liveAlertToggle').checked = false;
+    return;
+  }
+  const begin = () => {
+    statusEl.textContent = 'On — you will get real alerts every ~30s (demo interval)';
+    if(liveAlertTimer) clearInterval(liveAlertTimer);
+    liveAlertTimer = setInterval(pushRandomAlert, 30000); // demo cadence; a real feed would push on real events
+    if(!silent) pushRandomAlert();
+  };
+  if(Notification.permission === 'granted'){
+    begin();
+  } else {
+    Notification.requestPermission().then(perm => {
+      if(perm === 'granted') begin();
+      else {
+        statusEl.textContent = 'Permission not granted — alerts stayed off.';
+        document.getElementById('liveAlertToggle').checked = false;
+      }
+    });
+  }
+}
+function stopLiveAlerts(){
+  if(liveAlertTimer){ clearInterval(liveAlertTimer); liveAlertTimer = null; }
+  document.getElementById('liveAlertStatus').textContent = 'Off — enable to get real device notifications';
+}
+function pushRandomAlert(){
+  const alert = alertFeed[Math.floor(Math.random() * alertFeed.length)];
+  saveNotification(alert);
+  try{
+    new Notification('CropCare AI · ' + alert.title, { body: alert.body });
+  }catch(e){ console.warn('Notification failed', e); }
+}
+function saveNotification(alert){
+  const list = JSON.parse(localStorage.getItem('cc_notifications') || '[]');
+  list.unshift({ ...alert, time: new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }) });
+  localStorage.setItem('cc_notifications', JSON.stringify(list.slice(0, 20)));
+  document.getElementById('statAlerts').textContent = list.length;
+  renderNotifications();
+}
+function renderNotifications(){
+  const list = JSON.parse(localStorage.getItem('cc_notifications') || '[]');
+  const el = document.getElementById('notifList');
+  if(!el) return;
+  if(list.length === 0){
+    el.innerHTML = `
+      <div class="list-card card-soft"><div class="ic"><i class="fa-solid fa-droplet"></i></div><div><b>Irrigation Reminder</b><div style="font-size:.78rem; color:var(--cream-dim);">Water your tomato plot before 6 PM today.</div></div></div>
+      <div class="list-card card-soft"><div class="ic"><i class="fa-solid fa-flask"></i></div><div><b>Fertilizer Due</b><div style="font-size:.78rem; color:var(--cream-dim);">Second dose of urea is due in 2 days.</div></div></div>
+      <div class="list-card card-soft"><div class="ic"><i class="fa-solid fa-triangle-exclamation"></i></div><div><b>Disease Risk Rising</b><div style="font-size:.78rem; color:var(--cream-dim);">Humid conditions increase blight risk this week.</div></div></div>`;
+    return;
+  }
+  el.innerHTML = list.map(n => `
+    <div class="list-card card-soft">
+      <div class="ic"><i class="fa-solid ${n.icon}"></i></div>
+      <div class="flex-fill">
+        <div class="d-flex justify-content-between"><b>${n.title}</b><span class="mono" style="font-size:.7rem; color:var(--cream-dim);">${n.time}</span></div>
+        <div style="font-size:.78rem; color:var(--cream-dim);">${n.body}</div>
+      </div>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>
